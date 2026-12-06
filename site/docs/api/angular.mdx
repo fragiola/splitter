@@ -94,7 +94,7 @@ hold a whole group, or be a panel's content.
 | `render={(props, state) => …}` | the part's state in the template, through `exportAs`: `#p="splitterPanel"`, then `p.state()` |
 | `className`, `style` | `class` and `style` on your element, under the structural style |
 | `className={(state) => …}`, `style={(state) => …}` | a `data-*` selector (`data-dragging:bg-blue-500`, `in-data-collapsed:hidden`), or a binding that reads `state()` |
-| `onPointerDown`, `onKeyDown`, `onDoubleClick` on a separator | `(pointerdown)`, `(keydown)`, `(dblclick)`: they run after the engine's, as in React |
+| `onPointerDown`, `onKeyDown`, `onDoubleClick` on a separator | `(pointerdown)`, `(keydown)`, `(dblclick)`: for an event aimed at the separator itself they run after the engine's, as in React; an event from content inside the separator reaches them first |
 | `children` | the element's content |
 | `ref` on a part | a template reference: `#group="splitterGroup"` is the directive, `#el` the element |
 | `<Splitter.Group<Types> id="main">` | nothing to write: a strict template types the group's `id` by the registry of its `[model]` |
