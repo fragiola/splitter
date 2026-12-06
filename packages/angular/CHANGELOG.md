@@ -1,5 +1,12 @@
 # @fragiola/splitter-angular
 
+## 0.2.1
+
+### Patch Changes
+
+- Updated dependencies [[`b68c7c5`](https://github.com/fragiola/splitter/commit/b68c7c56f62f9d6fc53f0a15d739b868f4395b4f), [`d050e4a`](https://github.com/fragiola/splitter/commit/d050e4ae0e217d202d473608d852dadf4844768a), [`ee770c1`](https://github.com/fragiola/splitter/commit/ee770c1322b1d71db3f0a4a70df7260888f062e2)]:
+  - @fragiola/splitter@0.2.1
+
 ## 0.2.0
 
 ### Patch Changes

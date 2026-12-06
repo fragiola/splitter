@@ -1,5 +1,13 @@
 # @fragiola/splitter-vue
 
+## 0.2.1
+
+### Patch Changes
+
+- [#47](https://github.com/fragiola/splitter/pull/47) [`b68c7c5`](https://github.com/fragiola/splitter/commit/b68c7c56f62f9d6fc53f0a15d739b868f4395b4f) Thanks [@maurodesouza](https://github.com/maurodesouza)! - `dist/index.d.ts` no longer ends with `//# sourceMappingURL=index.d.ts.map`: no declaration map is built or shipped, so the comment pointed at a file that does not exist. Packaging only.
+- Updated dependencies [[`b68c7c5`](https://github.com/fragiola/splitter/commit/b68c7c56f62f9d6fc53f0a15d739b868f4395b4f), [`d050e4a`](https://github.com/fragiola/splitter/commit/d050e4ae0e217d202d473608d852dadf4844768a), [`ee770c1`](https://github.com/fragiola/splitter/commit/ee770c1322b1d71db3f0a4a70df7260888f062e2)]:
+  - @fragiola/splitter@0.2.1
+
 ## 0.2.0
 
 ### Patch Changes

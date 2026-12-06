@@ -1,5 +1,15 @@
 # @fragiola/splitter
 
+## 0.2.1
+
+### Patch Changes
+
+- [#47](https://github.com/fragiola/splitter/pull/47) [`b68c7c5`](https://github.com/fragiola/splitter/commit/b68c7c56f62f9d6fc53f0a15d739b868f4395b4f) Thanks [@maurodesouza](https://github.com/maurodesouza)! - `dist/index.d.ts` no longer ends with `//# sourceMappingURL=index.d.ts.map`: no declaration map is built or shipped, so the comment pointed at a file that does not exist. Packaging only.
+
+- [#47](https://github.com/fragiola/splitter/pull/47) [`d050e4a`](https://github.com/fragiola/splitter/commit/d050e4ae0e217d202d473608d852dadf4844768a) Thanks [@maurodesouza](https://github.com/maurodesouza)! - The engine measures a group in fractional pixels. It summed the panels' `offsetWidth` / `offsetHeight`, whole pixels, so the axis of a group that never resized flipped by a pixel while a separator moved: every flip ran a `group.measure`, moved `preserve-pixel-size` panels and raised `ResizeObserver loop completed with undelivered notifications`. A group that does not resize now reports a constant axis (still in layout pixels under a CSS zoom or a scale transform). No API change.
+
+- [#47](https://github.com/fragiola/splitter/pull/47) [`ee770c1`](https://github.com/fragiola/splitter/commit/ee770c1322b1d71db3f0a4a70df7260888f062e2) Thanks [@maurodesouza](https://github.com/maurodesouza)! - A focused separator leaves a key with Alt, Ctrl or Meta held alone: Alt+Left (the browser's "back"), Ctrl+Arrow, Meta+Arrow and Ctrl+Home no longer resize the panels and are no longer `preventDefault`ed, as the docs said ("only the keys it handles"). Shift is unchanged (Shift+F6). Enter is `preventDefault`ed only when a panel toggles. This changes behaviour for an app that relied on Ctrl+Arrow resizing. `separatorKeyIntent`'s input gains the optional `altKey`, `ctrlKey` and `metaKey` (additive).
+
 ## 0.2.0
 
 ### Minor Changes
