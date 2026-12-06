@@ -955,6 +955,9 @@ class Engine<T extends SplitterTypes> implements SplitterEngine {
         const intent = separatorKeyIntent({
             key: event.key,
             shiftKey: event.shiftKey,
+            altKey: event.altKey,
+            ctrlKey: event.ctrlKey,
+            metaKey: event.metaKey,
             orientation: group.orientation,
             direction: this.groups.get(group.id)?.direction ?? "ltr",
             step: this.step,
@@ -962,7 +965,10 @@ class Engine<T extends SplitterTypes> implements SplitterEngine {
         if (!intent) {
             return;
         }
-        event.preventDefault();
+        // only a key the separator handles is prevented: Enter with no panel to toggle is not
+        if (intent.type !== "toggle") {
+            event.preventDefault();
+        }
         switch (intent.type) {
             case "move":
                 this.model.run("separator.move", {
@@ -994,6 +1000,7 @@ class Engine<T extends SplitterTypes> implements SplitterEngine {
                 if (panelId === undefined || !item || size === undefined) {
                     return;
                 }
+                event.preventDefault();
                 const restore =
                     this.model.get("panel-by", { id: panelId })?.restoreSize ??
                     item.minSize;
@@ -1059,11 +1066,15 @@ class Engine<T extends SplitterTypes> implements SplitterEngine {
     }
 }
 
+/**
+ * The same measure as the group's: the axis is a sum of fractional sizes, so it is compared within
+ * a thousandth of a pixel (floating-point noise, not a resize).
+ */
 function sameMeasure(group: GroupState, next: GroupMeasurePayload): boolean {
     const current = group.measure;
     return (
         current !== undefined &&
-        current.axisSize === next.axisSize &&
+        Math.abs(current.axisSize - next.axisSize) < 0.001 &&
         current.fontSize === next.fontSize &&
         current.rootFontSize === next.rootFontSize &&
         current.viewportWidth === next.viewportWidth &&

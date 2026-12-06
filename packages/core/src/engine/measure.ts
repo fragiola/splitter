@@ -18,9 +18,27 @@ function fontSizeOf(view: Window, element: Element): number | undefined {
 }
 
 /**
+ * How many layout pixels one client pixel of the group is along an axis: 1, unless a CSS zoom or a
+ * scale transform applies. `offsetWidth` / `offsetHeight` are whole layout pixels, so a difference
+ * under one pixel is their rounding, not a scale.
+ */
+function layoutScale(groupElement: HTMLElement, horizontal: boolean): number {
+    const rect = groupElement.getBoundingClientRect();
+    const client = horizontal ? rect.width : rect.height;
+    const layout = horizontal
+        ? groupElement.offsetWidth
+        : groupElement.offsetHeight;
+    return client > 0 && layout > 0 && Math.abs(layout - client) >= 1
+        ? layout / client
+        : 1;
+}
+
+/**
  * What a group measures on screen, for `group.measure`: the sum of its panels' layout sizes along
  * its orientation (the group's own size when no panel is bound), its font size, the root's, and
- * the viewport.
+ * the viewport. The sizes are fractional (client rects brought back to layout pixels), never
+ * `offsetWidth` / `offsetHeight`: those are whole pixels, and a sum of rounded panel sizes changes
+ * while a separator moves in a group that does not resize.
  */
 export function measureGroup(
     groupId: string,
@@ -29,12 +47,9 @@ export function measureGroup(
     orientation: Orientation,
 ): GroupMeasurePayload {
     const horizontal = orientation === "horizontal";
-    const sizeOf = (element: HTMLElement) =>
-        horizontal ? element.offsetWidth : element.offsetHeight;
     const axisSize =
-        panelElements.length > 0
-            ? panelElements.reduce((sum, element) => sum + sizeOf(element), 0)
-            : sizeOf(groupElement);
+        clientAxisSize(groupElement, panelElements, orientation) *
+        layoutScale(groupElement, horizontal);
     const view = viewOf(groupElement);
     const measure: {
         -readonly [K in keyof GroupMeasurePayload]: GroupMeasurePayload[K];

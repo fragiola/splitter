@@ -106,6 +106,55 @@ describe("ref", () => {
         press(at(container, "/g0/s0"), "ArrowRight");
         expect(at(container, "/g0/p0").style.flexGrow).toBe("55");
     });
+
+    it("gives the element to a ref object that replaces another, and clears the old one", () => {
+        const first = {
+            group: React.createRef<HTMLElement>(),
+            panel: React.createRef<HTMLElement>(),
+            separator: React.createRef<HTMLElement>(),
+        };
+        const second = {
+            group: React.createRef<HTMLElement>(),
+            panel: React.createRef<HTMLElement>(),
+            separator: React.createRef<HTMLElement>(),
+        };
+        const ui = (refs: typeof first) => (
+            <TwoPanels
+                group={{ ref: refs.group }}
+                panel={{ ref: refs.panel }}
+                separator={{ ref: refs.separator }}
+            />
+        );
+        const { container, rerender } = render(ui(first));
+        expect(first.group.current).toBe(at(container, "/g0"));
+        rerender(ui(second));
+        expect(second.group.current).toBe(at(container, "/g0"));
+        expect(second.panel.current).toBe(at(container, "/g0/p0"));
+        expect(second.separator.current).toBe(at(container, "/g0/s0"));
+        expect(first.group.current).toBeNull();
+        expect(first.panel.current).toBeNull();
+        expect(first.separator.current).toBeNull();
+        // the parts stayed registered: the separator still answers the keyboard
+        press(at(container, "/g0/s0"), "ArrowRight");
+        expect(at(container, "/g0/p0").style.flexGrow).toBe("55");
+    });
+
+    it("keeps the part attached when an inline callback ref is a new function on every render", () => {
+        const attached: (HTMLElement | null)[] = [];
+        const ui = () => (
+            <TwoPanels
+                separator={{
+                    ref: (element: HTMLElement | null) => {
+                        attached.push(element);
+                    },
+                }}
+            />
+        );
+        const { rerender } = render(ui());
+        rerender(ui());
+        rerender(ui());
+        expect(attached).toHaveLength(1);
+    });
 });
 
 describe("props and handlers", () => {

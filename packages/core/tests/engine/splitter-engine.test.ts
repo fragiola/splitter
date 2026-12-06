@@ -12,15 +12,18 @@ import type { Orientation } from "../../src/state/types";
 
 type PanelSpec = Omit<PanelAddPayload, "groupId"> & { id: string };
 
-/** Gives an element a layout size and a client rect along both axes. */
+/**
+ * Gives an element a client rect along both axes and the layout size a browser reports for it:
+ * `offsetWidth` / `offsetHeight` are whole pixels.
+ */
 function sized(element: HTMLElement, size: number): HTMLElement {
     Object.defineProperty(element, "offsetWidth", {
         configurable: true,
-        value: size,
+        value: Math.round(size),
     });
     Object.defineProperty(element, "offsetHeight", {
         configurable: true,
-        value: size,
+        value: Math.round(size),
     });
     element.getBoundingClientRect = () =>
         ({
@@ -216,6 +219,52 @@ describe("binding and measuring", () => {
             command: "group.measure",
             transient: true,
         });
+    });
+
+    it("reports a constant axis for a group that does not resize, whatever its panels round to", () => {
+        const callbacks: (() => void)[] = [];
+        const view = window as Window & { ResizeObserver?: unknown };
+        const original = view.ResizeObserver;
+        view.ResizeObserver = class {
+            constructor(callback: () => void) {
+                callbacks.push(callback);
+            }
+            observe() {}
+            unobserve() {}
+            disconnect() {}
+        };
+        cleanup.push(() => {
+            view.ResizeObserver = original;
+        });
+        const { model, panels, events } = render([
+            {
+                id: "a",
+                defaultSize: 248,
+                groupResizeBehavior: "preserve-pixel-size",
+            },
+            { id: "b" },
+            { id: "c" },
+        ]);
+        // a 992px axis: in whole pixels the panels sum to 993 here, and to 991 below
+        const lay = (sizes: [number, number, number]) => {
+            sized(element(panels, "a"), sizes[0]);
+            sized(element(panels, "b"), sizes[1]);
+            sized(element(panels, "c"), sizes[2]);
+            for (const callback of callbacks) callback();
+        };
+        lay([248, 372.5, 371.5]);
+        expect(model.get("group-by", { id: "g" })?.measure?.axisSize).toBe(992);
+        const layout = model.get("layout-by", { groupId: "g" });
+        expect(layout?.a).toBe(25);
+        events.length = 0;
+        // the separator between b and c moves: the group's size does not
+        for (const b of [300.4, 310.3, 320.4, 330.3, 340.4]) {
+            lay([248, b, 744 - b]);
+        }
+        lay([248.3, 372.3, 371.4]);
+        expect(events).toEqual([]);
+        expect(model.get("group-by", { id: "g" })?.measure?.axisSize).toBe(992);
+        expect(model.get("layout-by", { groupId: "g" })).toEqual(layout);
     });
 
     it("measures again when a panel bound before it registered joins the group", () => {
@@ -582,10 +631,51 @@ describe("the keyboard (Window Splitter)", () => {
         expect(model.is("panel-collapsed", { panelId: "b" })).toBe(false);
     });
 
-    it("does nothing on Enter when neither panel beside the separator is collapsible", () => {
+    it("does nothing on Enter when neither panel beside the separator is collapsible, and leaves the event alone", () => {
         const { separators, events } = render([{ id: "a" }, { id: "b" }]);
-        key(element(separators, "a:b"), "Enter");
+        expect(key(element(separators, "a:b"), "Enter").defaultPrevented).toBe(
+            false,
+        );
         expect(events).toEqual([]);
+    });
+
+    it("prevents Enter when a panel toggles", () => {
+        const { separators } = render([
+            { id: "a", collapsible: true, minSize: 10 },
+            { id: "b" },
+        ]);
+        expect(key(element(separators, "a:b"), "Enter").defaultPrevented).toBe(
+            true,
+        );
+    });
+
+    it("leaves a key with Alt, Ctrl or Meta held to the browser and the app", () => {
+        const { separators, sizes, events } = render([
+            { id: "a", collapsible: true, minSize: 10 },
+            { id: "b" },
+        ]);
+        const separator = element(separators, "a:b");
+        for (const modifier of ["altKey", "ctrlKey", "metaKey"] as const) {
+            for (const name of [
+                "ArrowLeft",
+                "ArrowRight",
+                "Home",
+                "End",
+                "Enter",
+                "F6",
+            ]) {
+                expect(
+                    key(separator, name, { [modifier]: true }).defaultPrevented,
+                ).toBe(false);
+            }
+        }
+        expect(events).toEqual([]);
+        expect(sizes()).toEqual([50, 50]);
+        // Shift is not one of them
+        expect(
+            key(separator, "ArrowRight", { shiftKey: true }).defaultPrevented,
+        ).toBe(true);
+        expect(sizes()).toEqual([55, 45]);
     });
 
     it("does nothing on Enter on a disabled separator", () => {

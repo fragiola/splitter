@@ -98,4 +98,40 @@ describe("separatorKeyIntent (Window Splitter)", () => {
         ).toEqual({ type: "cycle", backwards: true });
         expect(separatorKeyIntent({ ...horizontal, key: "a" })).toBeUndefined();
     });
+
+    it("handles nothing with Alt, Ctrl or Meta held: the key is a shortcut, not the separator's", () => {
+        for (const modifier of ["altKey", "ctrlKey", "metaKey"] as const) {
+            for (const key of [
+                "ArrowLeft",
+                "ArrowRight",
+                "Home",
+                "End",
+                "Enter",
+                "F6",
+            ]) {
+                expect(
+                    separatorKeyIntent({
+                        ...horizontal,
+                        key,
+                        [modifier]: true,
+                    }),
+                ).toBeUndefined();
+            }
+            expect(
+                separatorKeyIntent({
+                    ...vertical,
+                    key: "ArrowDown",
+                    [modifier]: true,
+                }),
+            ).toBeUndefined();
+        }
+        // Shift alone is not a shortcut
+        expect(
+            separatorKeyIntent({
+                ...horizontal,
+                key: "ArrowRight",
+                shiftKey: true,
+            }),
+        ).toEqual({ type: "move", delta: 5 });
+    });
 });

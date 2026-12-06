@@ -1,7 +1,8 @@
-// Fails when a package's built declarations (`packages/*/dist/**/*.d.ts`) use `any`: the public
-// types are typed end to end. Run by `pnpm build`, after the packages built.
+// Fails when a package's built declarations (`packages/*/dist/**/*.d.ts`) use `any` (the public
+// types are typed end to end), or point at a source map that is not beside them (no declaration
+// map is built or packed). Run by `pnpm build`, after the packages built.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 const root = join(import.meta.dirname, "..");
 
@@ -36,8 +37,14 @@ export function anyUses(source: string): string[] {
         .map((line) => line.trim());
 }
 
+/** The source map a declaration file's `//# sourceMappingURL=` comment names, if it has one. */
+export function mapReference(source: string): string | undefined {
+    return /^\/\/# sourceMappingURL=(\S+)\s*$/m.exec(source)?.[1];
+}
+
 function main() {
     const problems: string[] = [];
+    const missingMaps: string[] = [];
     for (const pkg of readdirSync(join(root, "packages"))) {
         const dist = join(root, "packages", pkg, "dist");
         if (!existsSync(dist)) {
@@ -45,8 +52,17 @@ function main() {
             continue;
         }
         for (const file of listFiles(dist).filter((f) => f.endsWith(".d.ts"))) {
-            for (const line of anyUses(readFileSync(file, "utf8"))) {
+            const source = readFileSync(file, "utf8");
+            for (const line of anyUses(source)) {
                 problems.push(`${file.slice(root.length + 1)}: ${line}`);
+            }
+            const map = mapReference(source);
+            if (
+                map !== undefined &&
+                !map.startsWith("data:") &&
+                !existsSync(join(dirname(file), map))
+            ) {
+                missingMaps.push(`${file.slice(root.length + 1)}: ${map}`);
             }
         }
     }
@@ -56,7 +72,15 @@ function main() {
         );
         process.exit(1);
     }
-    console.log("check-dts: no `any` in the built declarations");
+    if (missingMaps.length > 0) {
+        console.error(
+            `The built declarations point at a source map that is not shipped:\n${missingMaps.join("\n")}`,
+        );
+        process.exit(1);
+    }
+    console.log(
+        "check-dts: no `any` in the built declarations, no missing source map",
+    );
 }
 
 // only when run, not when a test imports it (`import.meta.main` holds through a symlinked path)

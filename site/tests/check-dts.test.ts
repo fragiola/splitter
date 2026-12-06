@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { anyUses, codeOnly } from "../../scripts/check-dts.ts";
+import { anyUses, codeOnly, mapReference } from "../../scripts/check-dts.ts";
 
 // `pnpm build` runs scripts/check-dts.ts over the packages' emitted declarations.
 describe("the built declarations check", () => {
@@ -31,5 +31,12 @@ describe("the built declarations check", () => {
                 ].join("\n"),
             ),
         ).toEqual(["readonly node: any;"]);
+    });
+
+    it("reads the source map a declaration file points at", () => {
+        expect(
+            mapReference("export {};\n//# sourceMappingURL=index.d.ts.map\n"),
+        ).toBe("index.d.ts.map");
+        expect(mapReference("export {};\n")).toBeUndefined();
     });
 });
