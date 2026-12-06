@@ -1066,11 +1066,15 @@ class Engine<T extends SplitterTypes> implements SplitterEngine {
     }
 }
 
+/**
+ * The same measure as the group's: the axis is a sum of fractional sizes, so it is compared within
+ * a thousandth of a pixel (floating-point noise, not a resize).
+ */
 function sameMeasure(group: GroupState, next: GroupMeasurePayload): boolean {
     const current = group.measure;
     return (
         current !== undefined &&
-        current.axisSize === next.axisSize &&
+        Math.abs(current.axisSize - next.axisSize) < 0.001 &&
         current.fontSize === next.fontSize &&
         current.rootFontSize === next.rootFontSize &&
         current.viewportWidth === next.viewportWidth &&

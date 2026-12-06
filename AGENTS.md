@@ -259,7 +259,9 @@ copyright line and the MIT licence, and the guard test lists it.
     ones, see the review fixes), then pending ones as loaded (stable round trip). A collapsed saved panel comes back at its current collapsed size.
     `__proto__` is refused as an id.
   - **Units:** a percentage resolves with no measure; px, em, rem, vh and vw need `group.measure`
-    (axis size = sum of the panels' layout sizes, the group's font size for `em`, the root's for
+    (axis size = sum of the panels' layout sizes, fractional: client rects brought back to layout
+    pixels, never `offsetWidth`, whose whole pixels made a constant group's axis flip while a
+    separator moved, the group's font size for `em`, the root's for
     `rem`, the viewport). Until then they count as absent (min 0, max 100, no default) and
     `panel.resize` with such a size is `refused`. `em` uses the group's font size, not the panel's.
   - **Disabled:** a disabled panel never moves through `separator.move`; code (`panel.resize`,

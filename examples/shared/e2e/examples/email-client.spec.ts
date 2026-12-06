@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { atPath, openExample } from "../helpers";
-import { dragBy, extentOf, near, valueNow } from "./helpers";
+import { dragBy, extentOf, middle, near, rendered, valueNow } from "./helpers";
 
 // An email client: the folders collapse to an icon rail by a drag and come back from the toolbar,
 // the folders and the message list keep their pixels when the window resizes, the layout comes
@@ -74,6 +74,52 @@ test("the folders and the message list keep their pixels when the window narrows
         .toBeGreaterThan(200);
     near(await extentOf(list), before.list);
     near(await extentOf(folders), before.folders);
+});
+
+test("a drag beside the pixel-preserved folders measures nothing: no ResizeObserver loop error, the folders stay", async ({
+    page,
+}) => {
+    const folders = atPath(page, "/g0/p0");
+    const foldersSeparator = page.getByRole("separator", {
+        name: "Resize folders",
+    });
+    const listSeparator = page.getByRole("separator", {
+        name: "Resize message list",
+    });
+    // sizes of the user's: fractions of a pixel, as after any drag
+    await dragBy(page, foldersSeparator, 37, 0);
+    await rendered(page);
+    await page.evaluate(() => {
+        const view = window as { loopErrors?: string[] };
+        view.loopErrors = [];
+        window.addEventListener("error", (event) => {
+            view.loopErrors?.push(event.message);
+        });
+    });
+    const before = {
+        folders: await extentOf(folders),
+        value: await valueNow(foldersSeparator),
+    };
+
+    // the group does not resize while this separator moves, frame by frame
+    const from = await middle(listSeparator);
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    for (let step = 1; step <= 30; step++) {
+        await page.mouse.move(from.x - step, from.y);
+        await rendered(page);
+    }
+    await page.mouse.up();
+    await rendered(page);
+
+    expect(
+        await page.evaluate(
+            () => (window as { loopErrors?: string[] }).loopErrors,
+        ),
+    ).toEqual([]);
+    expect(await valueNow(foldersSeparator)).toBe(before.value);
+    // flex layout may place the edge a 64th of a pixel away, never more
+    near(await extentOf(folders), before.folders, 0.05);
 });
 
 test("a reload brings the layout back, the collapsed rail included", async ({
