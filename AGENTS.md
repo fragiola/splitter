@@ -273,7 +273,8 @@ copyright line and the MIT licence, and the guard test lists it.
     start, then one non-transient move (none for a click without movement); when that commit is
     refused, a transient `group.set-layout` with `meta.restore` puts the origin back.
     `pointercancel` / `lostpointercapture` commit the last step, as RRP does. Keyboard step 5% by
-    default; only handled keys are `preventDefault`ed; Enter runs a keyboard `separator.move` on
+    default; only handled keys are `preventDefault`ed (none with Alt, Ctrl or Meta held, and Enter
+    only when a panel toggles); Enter runs a keyboard `separator.move` on
     that separator by the distance from the panel before it to its collapsed size (or, collapsed,
     to its restore size, else its minimum, 1% when 0), or from the panel after it when only that
     one is collapsible (Epic #38), as React Resizable Panels'

@@ -55,6 +55,35 @@ test("the arrows resize by 5%, Home and End go to the limits", async ({
         .toBe(true);
 });
 
+test("a key with Alt, Ctrl or Meta held is not the separator's", async ({
+    page,
+}) => {
+    const separator = page.getByRole("separator", { name: "Resize outline" });
+    await separator.focus();
+    await page.evaluate(() => {
+        (window as { prevented?: boolean[] }).prevented = [];
+        window.addEventListener("keydown", (event) => {
+            (window as { prevented?: boolean[] }).prevented?.push(
+                event.defaultPrevented,
+            );
+        });
+    });
+    // Alt+Left is the browser's "back", Control+Right moves by a word, Meta+Right to the end
+    await page.keyboard.press("Alt+ArrowLeft");
+    await page.keyboard.press("Control+ArrowRight");
+    await page.keyboard.press("Meta+ArrowRight");
+    await page.keyboard.press("Control+Home");
+    expect(
+        await page.evaluate(
+            () => (window as { prevented?: boolean[] }).prevented,
+        ),
+    ).toEqual(Array.from({ length: 8 }, () => false));
+    await expect(separator).toHaveAttribute("aria-valuenow", "30");
+    // the plain key still resizes
+    await page.keyboard.press("ArrowRight");
+    await expect(separator).toHaveAttribute("aria-valuenow", "35");
+});
+
 test("Enter collapses the panel before the separator and expands it back", async ({
     page,
 }) => {

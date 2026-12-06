@@ -582,10 +582,51 @@ describe("the keyboard (Window Splitter)", () => {
         expect(model.is("panel-collapsed", { panelId: "b" })).toBe(false);
     });
 
-    it("does nothing on Enter when neither panel beside the separator is collapsible", () => {
+    it("does nothing on Enter when neither panel beside the separator is collapsible, and leaves the event alone", () => {
         const { separators, events } = render([{ id: "a" }, { id: "b" }]);
-        key(element(separators, "a:b"), "Enter");
+        expect(key(element(separators, "a:b"), "Enter").defaultPrevented).toBe(
+            false,
+        );
         expect(events).toEqual([]);
+    });
+
+    it("prevents Enter when a panel toggles", () => {
+        const { separators } = render([
+            { id: "a", collapsible: true, minSize: 10 },
+            { id: "b" },
+        ]);
+        expect(key(element(separators, "a:b"), "Enter").defaultPrevented).toBe(
+            true,
+        );
+    });
+
+    it("leaves a key with Alt, Ctrl or Meta held to the browser and the app", () => {
+        const { separators, sizes, events } = render([
+            { id: "a", collapsible: true, minSize: 10 },
+            { id: "b" },
+        ]);
+        const separator = element(separators, "a:b");
+        for (const modifier of ["altKey", "ctrlKey", "metaKey"] as const) {
+            for (const name of [
+                "ArrowLeft",
+                "ArrowRight",
+                "Home",
+                "End",
+                "Enter",
+                "F6",
+            ]) {
+                expect(
+                    key(separator, name, { [modifier]: true }).defaultPrevented,
+                ).toBe(false);
+            }
+        }
+        expect(events).toEqual([]);
+        expect(sizes()).toEqual([50, 50]);
+        // Shift is not one of them
+        expect(
+            key(separator, "ArrowRight", { shiftKey: true }).defaultPrevented,
+        ).toBe(true);
+        expect(sizes()).toEqual([55, 45]);
     });
 
     it("does nothing on Enter on a disabled separator", () => {

@@ -20,7 +20,9 @@ The package handles the keys and the ARIA values; the focus ring and the labels 
 | **Tab** | the separators are in the tab order, in document order; a disabled one is not |
 
 Only the keys it handles are `preventDefault`ed: Tab, your shortcuts and any other key reach
-your code.
+your code. A key with Alt, Ctrl or Meta held is never the separator's (Alt+Left stays the
+browser's "back"; Shift is not one of them), and Enter is left alone when no panel beside the
+separator can collapse.
 
 <Example id="keyboard" />
 
@@ -69,7 +71,8 @@ A double click on a separator resizes the panel before it (else the one after) b
 `defaultSize`. It does nothing when a panel beside the separator is disabled, as the keys and a
 drag leave a disabled panel alone. `resetOnDoubleClick={false}` turns it off for one separator, or on the root group
 for all of them. `model.is("separator-resettable", { separatorId })` says whether a double click
-would do anything.
+would do anything. It answers for the separator: the root group's `resetOnDoubleClick={false}` is
+the engine's option, which the model does not know, so the key still says `true` then.
 
 ## Disabled separators
 
