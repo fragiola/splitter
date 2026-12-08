@@ -34,7 +34,7 @@ attribute and `UseSeparatorOptions` (the options of [`useSeparator`](/docs/api/h
 | field | type | description |
 | --- | --- | --- |
 | `id` | `string \| undefined` | its id, `<beforePanelId>:<afterPanelId>`; undefined until it mounts, or when the group has fewer separators than separator elements |
-| `orientation` | `"horizontal" \| "vertical" \| undefined` | its own orientation, as its `aria-orientation`: `vertical` between side by side panels |
+| `orientation` | `"horizontal" \| "vertical" \| undefined` | its own orientation, as its `aria-orientation`: `vertical` between side by side panels; set from the first render (and on the server), from its group's orientation until the engine binds it |
 | `disabled` | `boolean` | it, or its group, is disabled |
 | `dragging` | `boolean` | a pointer is dragging it |
 | `path` | `string \| undefined` | its path (`/g0/s0`); undefined while it has no id |
@@ -45,7 +45,7 @@ attribute and `UseSeparatorOptions` (the options of [`useSeparator`](/docs/api/h
 | --- | --- |
 | `data-splitter-part` | `"separator"` |
 | `data-splitter-path` | `<group path>/s<index>` (see [Paths](/docs/concepts/paths)) |
-| `data-orientation` | its own orientation |
+| `data-orientation` | its own orientation, from the first render (so a separator sized by it has its size when the group is first measured) |
 | `data-disabled` | present when it, or its group, is disabled |
 | `data-dragging` | present while dragged |
 | `role` | `"separator"` |

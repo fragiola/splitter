@@ -82,3 +82,48 @@ export function pointer(
         }),
     );
 }
+
+/**
+ * Lays out horizontal groups `axis` pixels wide as a browser would with an orientation-styled
+ * separator (`[data-orientation="vertical"] { width: 10px }`): a separator is `separator` pixels
+ * wide only once it renders `data-orientation="vertical"`, and the panels share the rest by their
+ * grow factors. Restored after the test.
+ */
+export function stubOrientedRects(axis = 1000, separator = 10): void {
+    const rect = (width: number) =>
+        ({
+            width,
+            height: 500,
+            x: 0,
+            y: 0,
+            top: 0,
+            left: 0,
+            right: width,
+            bottom: 500,
+            toJSON: () => ({}),
+        }) as DOMRect;
+    const widthOf = (element: HTMLElement): number => {
+        const part = element.dataset.splitterPart;
+        if (part === "separator") {
+            return element.dataset.orientation === "vertical" ? separator : 0;
+        }
+        if (part !== "panel" || !element.parentElement) {
+            return axis;
+        }
+        const siblings = [...element.parentElement.children] as HTMLElement[];
+        const separators = siblings
+            .filter((sibling) => sibling.dataset.splitterPart === "separator")
+            .reduce((sum, sibling) => sum + widthOf(sibling), 0);
+        const total = siblings
+            .filter((sibling) => sibling.dataset.splitterPart === "panel")
+            .reduce((sum, sibling) => sum + Number(sibling.style.flexGrow), 0);
+        return total > 0
+            ? ((axis - separators) * Number(element.style.flexGrow)) / total
+            : 0;
+    };
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+        function (this: HTMLElement) {
+            return rect(widthOf(this));
+        },
+    );
+}

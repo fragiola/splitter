@@ -22,7 +22,10 @@ export interface SeparatorPartState {
      * fewer separators than separator elements
      */
     id: string | undefined;
-    /** its own orientation, as its `aria-orientation`: `vertical` between side by side panels */
+    /**
+     * its own orientation, as its `aria-orientation`: `vertical` between side by side panels. Set
+     * from the first render, from the group's declared orientation until the engine binds it
+     */
     orientation: "horizontal" | "vertical" | undefined;
     /** it cannot be used: it, or its group, is disabled */
     disabled: boolean;
@@ -56,7 +59,12 @@ export interface UseSeparatorResult {
 export function useSeparator(
     options: UseSeparatorOptions = {},
 ): UseSeparatorResult {
-    const { model, engine, registry } = useGroupContext("Splitter.Separator");
+    const {
+        model,
+        engine,
+        registry,
+        orientation: groupOrientation,
+    } = useGroupContext("Splitter.Separator");
     const [token] = React.useState(() => ({}));
     const separatorId = React.useSyncExternalStore(
         registry.subscribe,
@@ -126,7 +134,15 @@ export function useSeparator(
                     ? undefined
                     : engine.get("separator-aria-by", { separatorId });
             if (!aria || separatorId === undefined) {
-                return { disabled: disabled === true };
+                // until the engine answers, the orientation comes from the group's declared one,
+                // rotated, so a separator styled by its orientation has its size at the first measure
+                return {
+                    "aria-orientation":
+                        groupOrientation === "horizontal"
+                            ? ("vertical" as const)
+                            : ("horizontal" as const),
+                    disabled: disabled === true,
+                };
             }
             return {
                 ...aria,

@@ -4,7 +4,7 @@ import { dragBy, extentOf, middle, near, rendered, valueNow } from "./helpers";
 
 // An email client: the folders collapse to an icon rail by a drag and come back from the toolbar,
 // the folders and the message list keep their pixels when the window resizes, the layout comes
-// back after a reload, and a message clicked in the list shows in the reader.
+// back after a reload (the folders expanded or collapsed), and a message clicked in the list shows in the reader.
 
 const REM = 16;
 
@@ -140,6 +140,41 @@ test("a reload brings the layout back, the collapsed rail included", async ({
     await page.getByRole("button", { name: "Folders", exact: true }).click();
     await expect(folders).not.toHaveAttribute("data-collapsed");
     expect(await extentOf(folders)).toBeGreaterThanOrEqual(10 * REM - 1);
+});
+
+test("a reload brings back a layout of the user's with the folders expanded, at its saved sizes", async ({
+    page,
+}) => {
+    const folders = atPath(page, "/g0/p0");
+    const foldersSeparator = page.getByRole("separator", {
+        name: "Resize folders",
+    });
+    const listSeparator = page.getByRole("separator", {
+        name: "Resize message list",
+    });
+    // sizes of the user's, both pixel-preserved panels moved
+    await dragBy(page, foldersSeparator, 24, 0);
+    await dragBy(page, listSeparator, 80, 0);
+    await rendered(page);
+    await expect(folders).not.toHaveAttribute("data-collapsed");
+    const before = {
+        folders: await valueNow(foldersSeparator),
+        list: await valueNow(listSeparator),
+    };
+
+    await page.reload();
+    await expect(atPath(page, "/g0")).toBeVisible();
+    await expect(folders).not.toHaveAttribute("data-collapsed");
+    await rendered(page);
+    // the separators measured from the first render: no measure moved the panels
+    await expect(foldersSeparator).toHaveAttribute(
+        "aria-valuenow",
+        String(before.folders),
+    );
+    await expect(listSeparator).toHaveAttribute(
+        "aria-valuenow",
+        String(before.list),
+    );
 });
 
 test("a message clicked in the list shows in the reader", async ({ page }) => {
