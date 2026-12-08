@@ -954,10 +954,32 @@ copyright line and the MIT licence, and the guard test lists it.
     binds still runs before the adapter's next render; telling the separators' change from a group
     resize needs their (or the group's) size in `group.measure`, or the adapters rendering a
     separator's orientation before it registers. Both are larger than the Epic allowed, so the
-    examples and `email-client`'s spec stay as they were.
+    examples and `email-client`'s spec stay as they were. (Fixed by Epic #49, below.)
   - **The docs describe the library as it is**, each behaviour on its part's page: `em` and the
     group's font size on *Size constraints and units*, pixel units on the server and Angular's
     registration on *Server rendering*, commands as the imperative API and what `model.subscribe`
     tells on *The model and commands*, grids and tabsets in the introduction. `site/tests/
     contract.test.ts` writes its fixtures into `guides/testing`. Gaps and workarounds are named,
     not numbered, in `docs/docs-examples-gaps.md`, this file, the examples and the tests.
+- **Epic #49 (Issue #36, exact restore of preserve-pixel-size panels):**
+  - **A separator's orientation from its first render.** `useSeparator` (React), the Vue
+    `useSeparator` composable and the Angular `[splitterSeparator]` directive take
+    `aria-orientation`, `data-orientation` and `state.orientation` from the enclosing group's
+    declared orientation, rotated, until `engine.get("separator-aria-by")` answers; then the
+    engine's value wins as before. The rotation is the adapters' own one-line fallback (the engine's
+    `separatorAria` stays the source once bound), so no core key was added. Server-rendered
+    separators get their orientation too. This alone fixed the drift of the expanded layout: the
+    recorded core fallback (deferring the root group's first `preservePixelSizes`) was not needed.
+    Each adapter's `tests/restore.test.*` lays out the separators by `data-orientation` (mocked
+    rects) and fails without the fix.
+  - **A collapsed panel measured for the first time.** Fixing the drift unmasked a second one in
+    `email-client`'s reload with the folders collapsed (35.37% back as 35.264%), until then hidden
+    by the first drift and the list's `maxSize` clamp: before the first measure a collapsed size in
+    `rem` resolves to 0 and the other panels fill its room, and the first measure gave the room
+    back through `validateLayout`'s uniform scaling and clamps. `remeasure` now lets the panels
+    that are not collapsed share what the collapsed ones leave in proportion to their sizes,
+    whenever a collapsed size resolves to another percentage. No schema or `group.measure` change.
+  - **`observability-console` keeps `preserve-relative-size`.** It has shipped with it since its
+    first version (it chose it because of the drift, never shipped pixel-preserved side panels),
+    and the Epic left changing an example's resize behaviour out of scope; its comments already
+    say only what it does.
