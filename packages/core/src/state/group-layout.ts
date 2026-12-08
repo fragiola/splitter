@@ -252,6 +252,36 @@ export function relayout(
 }
 
 /**
+ * The panels that are not collapsed share what the collapsed ones leave, in proportion to their
+ * sizes: a collapsed size that resolves to another percentage (a size in rem or px measured for
+ * the first time, as in a restored layout) changes the others' shares of the rest, never their
+ * ratios. Mutates `layout`, the caller's own copy.
+ */
+function shareAroundCollapsed(
+    layout: Layout,
+    collapsed: ReadonlySet<string>,
+): void {
+    let collapsedTotal = 0;
+    let othersTotal = 0;
+    for (const [panelId, size] of Object.entries(layout)) {
+        if (collapsed.has(panelId)) {
+            collapsedTotal += size;
+        } else {
+            othersTotal += size;
+        }
+    }
+    if (othersTotal <= 0) {
+        return;
+    }
+    const scale = (100 - collapsedTotal) / othersTotal;
+    for (const panelId of Object.keys(layout)) {
+        if (!collapsed.has(panelId)) {
+            layout[panelId] = (layout[panelId] ?? 0) * scale;
+        }
+    }
+}
+
+/**
  * A new measure of the group: collapsed panels stay collapsed at their (newly resolved) collapsed
  * size, `preserve-pixel-size` panels keep their pixels, and the layout is validated against the
  * constraints the measure resolves (or derived again while it is the default).
@@ -271,11 +301,21 @@ export function remeasure(
         });
     }
     const layout: Layout = { ...group.layout };
+    let collapsedMoved = false;
+    const collapsed = new Set<string>();
     for (const [index, item] of before.entries()) {
         const next = after[index];
         if (next && isCollapsedIn(item, group.layout)) {
+            collapsed.add(item.panelId);
+            collapsedMoved ||= !layoutNumbersEqual(
+                item.collapsedSize,
+                next.collapsedSize,
+            );
             layout[item.panelId] = next.collapsedSize;
         }
+    }
+    if (collapsedMoved) {
+        shareAroundCollapsed(layout, collapsed);
     }
     const preserved = preservePixelSizes({
         layout,

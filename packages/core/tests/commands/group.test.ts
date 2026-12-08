@@ -485,6 +485,60 @@ describe("group.measure: units and the group resize behaviour", () => {
         expect(model.is("panel-collapsed", { panelId: "a" })).toBe(true);
         expect(sizes(model)).toEqual([10, 90]);
     });
+
+    it("brings a restored layout with a collapsed panel in rem back exactly at its first measure (#36)", () => {
+        // before the measure, the rail's 3.25rem resolves to nothing and the others fill its room;
+        // measured, the rail takes its room back and the others keep their saved sizes
+        const model = group(
+            [
+                {
+                    id: "folders",
+                    defaultSize: "13rem",
+                    minSize: "10rem",
+                    maxSize: "30%",
+                    collapsible: true,
+                    collapsedSize: "3.25rem",
+                    groupResizeBehavior: "preserve-pixel-size",
+                },
+                {
+                    id: "list",
+                    defaultSize: 320,
+                    minSize: 240,
+                    maxSize: 440,
+                    groupResizeBehavior: "preserve-pixel-size",
+                },
+                { id: "reader", minSize: "30%" },
+            ],
+            {
+                json: {
+                    version: 1,
+                    groups: [
+                        {
+                            id: "g",
+                            panels: [
+                                {
+                                    id: "folders",
+                                    size: 4.18,
+                                    collapsed: true,
+                                    restoreSize: 16.72,
+                                },
+                                { id: "list", size: 35.37 },
+                                { id: "reader", size: 60.45 },
+                            ],
+                        },
+                    ],
+                },
+            },
+        );
+        model.run("group.measure", {
+            groupId: "g",
+            axisSize: 1244,
+            fontSize: 16,
+            rootFontSize: 16,
+        });
+        expect(model.is("panel-collapsed", { panelId: "folders" })).toBe(true);
+        expect(sizes(model)).toEqual([4.18, 35.37, 60.45]);
+    });
 });
 
 describe("separator.move", () => {
