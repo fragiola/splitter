@@ -1,3 +1,6 @@
+
+https://github.com/user-attachments/assets/a208f2db-45df-43b4-91ee-8e9109c0cc3e
+
 # Splitter
 
 Headless resizable panel groups for the web: split views whose panels the user resizes by
