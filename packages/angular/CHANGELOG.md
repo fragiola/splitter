@@ -1,5 +1,13 @@
 # @fragiola/splitter-angular
 
+## 0.2.2
+
+### Patch Changes
+
+- [#50](https://github.com/fragiola/splitter/pull/50) [`ca38588`](https://github.com/fragiola/splitter/commit/ca38588d7bdc15cd868788ff85bd160131777d4a) Thanks [@maurodesouza](https://github.com/maurodesouza)! - A layout restored from `model.get("splitter-json")` comes back exactly, `preserve-pixel-size` panels included. A separator renders its `aria-orientation`, `data-orientation` and `state.orientation` from its first render (and in server-rendered markup), from its group's orientation until the engine binds it, so a separator styled by its orientation has its size at the group's first measure. A collapsed panel whose collapsed size resolves to another percentage when the group is measured (a `rem` or `px` size measured for the first time) no longer changes the ratios of the other panels.
+- Updated dependencies [[`ca38588`](https://github.com/fragiola/splitter/commit/ca38588d7bdc15cd868788ff85bd160131777d4a)]:
+  - @fragiola/splitter@0.2.2
+
 ## 0.2.1
 
 ### Patch Changes
